@@ -61,6 +61,23 @@ jobs:
           if (-not (Test-Path $stylePatch)) { throw 'ARGON browser style patch not found.' }
           if (-not (Test-Path $updaterPatch)) { throw 'ARGON updater patch not found.' }
           if (-not (Test-Path $featuresPatch)) { throw 'ARGON browser features patch not found.' }
+          $scriptsToCheck = @(
+            (Join-Path $env:GITHUB_WORKSPACE 'ARGON-Temp/Download-ARGON.ps1'),
+            $stylePatch,
+            $updaterPatch,
+            $featuresPatch
+          )
+          foreach ($scriptPath in $scriptsToCheck) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $scriptPath, [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $details = ($parseErrors | ForEach-Object { $_.Message }) -join '; '
+              throw "PowerShell syntax error in $scriptPath : $details"
+            }
+          }
+          Write-Host 'PowerShell source scripts passed syntax checks.'
           Copy-Item -LiteralPath $homeOverride -Destination (Join-Path $source 'ARGON/src/HomePage.cpp') -Force
           & $stylePatch -SourceRoot (Join-Path $source 'ARGON')
           & $updaterPatch -SourceRoot (Join-Path $source 'ARGON')
