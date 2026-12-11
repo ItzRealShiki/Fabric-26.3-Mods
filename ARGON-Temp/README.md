@@ -26,7 +26,7 @@ Workflow: `.github/workflows/argon-temp-build-v2.yml`.
 
 The workflow restores and verifies the archived Qt/C++ sources, builds on a standard Windows x64 hosted runner, packages the desktop app with Inno Setup, and publishes one rolling prerelease. It also uploads a one-day Actions artifact as a backup. Standard GitHub-hosted runners for public repositories are used; there are no paid Actions features, Packages, Codespaces, or external AI APIs in this setup.
 
-The installer is published as `ARGON-Setup.exe` with `ARGON-Setup.exe.sha256`. Older `argon-temp-build-*` releases are removed only after the new release was successfully published.
+The installer is published as `ARGON-Setup.exe` with `ARGON-Setup.exe.sha256`. The downloader also accepts the earlier versioned filename used by build 10. Older `argon-temp-build-*` releases are removed only after the new release was successfully published.
 
 ## Personal use and privacy
 
