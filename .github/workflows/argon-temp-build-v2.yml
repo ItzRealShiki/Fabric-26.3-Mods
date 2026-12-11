@@ -1,0 +1,139 @@
+name: ARGON Windows build (temporary source)
+
+on:
+  push:
+    paths:
+      - 'ARGON-Temp/BUILD-NOTES.md'
+      - '.github/workflows/argon-temp-build-v2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: argon-temp-qt-build-v2
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile ARGON and create installer
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Qt 6.8.3 WebEngine SDK
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check aqtinstall==3.3.0
+          aqt install-qt --outputdir C:\Qt windows desktop 6.8.3 win64_msvc2022_64 --modules qtwebengine
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Restore and verify ARGON sources
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem 'ARGON-Temp/source-parts' -Filter 'part-*.b64' | Sort-Object Name
+          if ($parts.Count -ne 13) { throw "Expected 13 archive parts; found $($parts.Count)." }
+          $encoded = (($parts | ForEach-Object { (Get-Content -Raw $_.FullName).Trim() }) -join '')
+          if ($encoded.Length -ne 26992) { throw "Incorrect source archive length: $($encoded.Length)." }
+          $archive = Join-Path $env:RUNNER_TEMP 'argon-source.tar.gz'
+          [IO.File]::WriteAllBytes($archive, [Convert]::FromBase64String($encoded))
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = 'b921d2e99d28b2955202b063c8bb2134f3c3e472cbf01dc01e38fb0b706694f6'
+          if ($actual -ne $expected) { throw "Archive SHA-256 mismatch: $actual" }
+          $source = Join-Path $env:RUNNER_TEMP 'argon-source'
+          New-Item -ItemType Directory -Force $source | Out-Null
+          tar -xzf $archive -C $source
+          if (-not (Test-Path (Join-Path $source 'ARGON/CMakeLists.txt'))) { throw 'CMakeLists.txt not found in ARGON source.' }
+          $batch = @'
+@echo off
+setlocal EnableExtensions
+if not defined QT_ROOT set "QT_ROOT=C:\Qt\6.8.3\msvc2022_64"
+if not defined ISCC set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if not exist "%QT_ROOT%\lib\cmake\Qt6\Qt6Config.cmake" goto missing_qt
+if not exist "%QT_ROOT%\bin\windeployqt.exe" goto missing_deploy
+if not exist "%ISCC%" goto missing_iscc
+set "PATH=%QT_ROOT%\bin;%PATH%"
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="%QT_ROOT%"
+if errorlevel 1 exit /b 1
+cmake --build build --config Release
+if errorlevel 1 exit /b 1
+if exist deploy rmdir /s /q deploy
+if not exist dist mkdir dist
+if not exist deploy mkdir deploy
+"%QT_ROOT%\bin\windeployqt.exe" --release --compiler-runtime --dir "%CD%\deploy" "%CD%\build\Release\ARGON.exe"
+if errorlevel 1 exit /b 1
+copy /y "LICENSE-ARGON.txt" "deploy\LICENSE-ARGON.txt" >nul
+copy /y "THIRD_PARTY_NOTICES.md" "deploy\THIRD_PARTY_NOTICES.md" >nul
+set "ARGON_DEPLOY_DIR=%CD%\deploy"
+set "ARGON_OUTPUT_DIR=%CD%\dist"
+"%ISCC%" "packaging\argon.iss"
+if errorlevel 1 exit /b 1
+echo Installer created in dist\
+exit /b 0
+:missing_qt
+echo Qt SDK missing. Set QT_ROOT to your Qt MSVC kit.
+exit /b 1
+:missing_deploy
+echo windeployqt.exe missing.
+exit /b 1
+:missing_iscc
+echo Inno Setup compiler missing: "%ISCC%".
+exit /b 1
+'@
+          Set-Content -Path (Join-Path $source 'ARGON/package-windows.bat') -Value $batch -Encoding ascii
+          "ARGON_SOURCE_DIR=$source\ARGON" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compile and package
+        shell: pwsh
+        env:
+          QT_ROOT: C:\Qt\6.8.3\msvc2022_64
+        run: |
+          Push-Location $env:ARGON_SOURCE_DIR
+          try {
+            cmd /c package-windows.bat
+            if ($LASTEXITCODE -ne 0) { throw "ARGON package script returned $LASTEXITCODE" }
+          } finally {
+            Pop-Location
+          }
+          $installer = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup-0.2.0.exe'
+          if (-not (Test-Path $installer)) { throw 'ARGON installer was not produced.' }
+          $file = Get-Item $installer
+          if ($file.Length -gt 400MB) { throw 'Installer is over 400 MiB; refusing upload.' }
+          Write-Host ('Installer: {0:N1} MiB' -f ($file.Length / 1MB))
+
+      - name: Upload one-day build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARGON-Windows-x64
+          path: ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup-0.2.0.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Publish latest installer release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "argon-temp-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
+          $installer = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup-0.2.0.exe'
+          gh release create $tag "$installer#ARGON-Setup.exe" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publishing failed.' }
+          $old = gh release list --repo 'ItzRealShiki/Fabric-26.3-Mods' --limit 100 --json tagName | ConvertFrom-Json
+          foreach ($item in $old) {
+            if ($item.tagName -like 'argon-temp-build-*' -and $item.tagName -ne $tag) {
+              gh release delete $item.tagName --repo 'ItzRealShiki/Fabric-26.3-Mods' --yes --cleanup-tag
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete old release $($item.tagName)." }
+            }
+          }
+          Write-Host "Published $tag"
