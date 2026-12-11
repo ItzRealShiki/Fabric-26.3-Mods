@@ -63,6 +63,20 @@ jobs:
           } else {
             Write-Host 'QStatusBar include already present.'
           }
+          $issPath = Join-Path $source 'ARGON/packaging/argon.iss'
+          if (-not (Test-Path $issPath)) { throw 'Inno Setup script not found.' }
+          $issText = [IO.File]::ReadAllText($issPath)
+          $setupMatch = [regex]::Match($issText, '(?ms)^\[Setup\]\r?\n(?<body>.*?)(?=^\[|\z)')
+          if (-not $setupMatch.Success) { throw 'The Inno Setup script has no [Setup] section.' }
+          $setupLines = @($setupMatch.Groups['body'].Value -split '\r?\n' | Where-Object {
+            $_ -notmatch '^\s*(PrivilegesRequired|DefaultDirName)\s*='
+          })
+          $setupLines += 'PrivilegesRequired=lowest'
+          $setupLines += 'DefaultDirName={localappdata}\Programs\ARGON'
+          $newSetup = "[Setup]`r`n" + ($setupLines -join "`r`n")
+          $issText = $issText.Remove($setupMatch.Index, $setupMatch.Length).Insert($setupMatch.Index, $newSetup)
+          [IO.File]::WriteAllText($issPath, $issText, [Text.UTF8Encoding]::new($false))
+          Write-Host 'Configured per-user installation without administrator privileges.'
           if (-not (Test-Path (Join-Path $source 'ARGON/CMakeLists.txt'))) { throw 'CMakeLists.txt not found in ARGON source.' }
           $batchLines = @(
             '@echo off'
