@@ -52,25 +52,6 @@ QPushButton *makeQuickLink(const QString &monogram,
     return button;
 }
 
-QLabel *makeSectionTitle(const QString &title,
-                         const QString &subtitle,
-                         QWidget *parent)
-{
-    auto *container = new QWidget(parent);
-    auto *layout = new QVBoxLayout(container);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(3);
-
-    auto *heading = new QLabel(title, container);
-    heading->setObjectName(QStringLiteral("sectionEyebrow"));
-
-    auto *description = new QLabel(subtitle, container);
-    description->setObjectName(QStringLiteral("sectionDescription"));
-
-    layout->addWidget(heading);
-    layout->addWidget(description);
-    return heading;
-}
 }
 
 HomePage::HomePage(QWidget *parent)
