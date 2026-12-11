@@ -156,7 +156,13 @@ jobs:
           $tag = "argon-temp-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
           $installer = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup-0.2.0.exe'
           $checksum = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup.exe.sha256'
-          gh release create $tag "$installer#ARGON-Setup.exe" "$checksum#ARGON-Setup.exe.sha256" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
+          $releaseDir = Join-Path $env:ARGON_SOURCE_DIR 'dist/release'
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+          $releaseInstaller = Join-Path $releaseDir 'ARGON-Setup.exe'
+          $releaseChecksum = Join-Path $releaseDir 'ARGON-Setup.exe.sha256'
+          Copy-Item -LiteralPath $installer -Destination $releaseInstaller -Force
+          Copy-Item -LiteralPath $checksum -Destination $releaseChecksum -Force
+          gh release create $tag "$releaseInstaller" "$releaseChecksum" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release publishing failed.' }
           $old = gh release list --repo 'ItzRealShiki/Fabric-26.3-Mods' --limit 100 --json tagName | ConvertFrom-Json
           foreach ($item in $old) {
