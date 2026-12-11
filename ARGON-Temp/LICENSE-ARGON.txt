@@ -1,0 +1,5 @@
+ARGON Browser source notice
+
+Copyright (c) 2026. All rights reserved for the ARGON-specific source files in this folder and in ARGON-Source.tar.gz, except for third-party components identified in THIRD_PARTY_NOTICES.md.
+
+This temporary public repository placement is for personal development and build distribution by the project owner. No separate permission to redistribute ARGON-specific source or modified binaries is granted by this notice. Third-party components remain subject to their own licenses and notices.
