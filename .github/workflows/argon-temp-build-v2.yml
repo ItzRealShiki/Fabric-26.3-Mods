@@ -53,6 +53,16 @@ jobs:
           $source = Join-Path $env:RUNNER_TEMP 'argon-source'
           New-Item -ItemType Directory -Force $source | Out-Null
           tar -xzf $archive -C $source
+          $windowSource = Join-Path $source 'ARGON/src/BrowserWindow.cpp'
+          if (-not (Test-Path $windowSource)) { throw 'BrowserWindow.cpp not found in ARGON source.' }
+          $windowText = [IO.File]::ReadAllText($windowSource)
+          if ($windowText -notmatch '(?m)^\s*#\s*include\s*[<"]QStatusBar[>"]') {
+            $windowText = "#include <QStatusBar>`r`n" + $windowText
+            [IO.File]::WriteAllText($windowSource, $windowText, [Text.UTF8Encoding]::new($false))
+            Write-Host 'Applied compile fix: included QStatusBar in BrowserWindow.cpp.'
+          } else {
+            Write-Host 'QStatusBar include already present.'
+          }
           if (-not (Test-Path (Join-Path $source 'ARGON/CMakeLists.txt'))) { throw 'CMakeLists.txt not found in ARGON source.' }
           $batchLines = @(
             '@echo off'
@@ -110,12 +120,16 @@ jobs:
           $file = Get-Item $installer
           if ($file.Length -gt 400MB) { throw 'Installer is over 400 MiB; refusing upload.' }
           Write-Host ('Installer: {0:N1} MiB' -f ($file.Length / 1MB))
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path (Join-Path (Split-Path $installer) 'ARGON-Setup.exe.sha256') -Value "$hash  ARGON-Setup.exe" -Encoding ascii
 
       - name: Upload one-day build artifact
         uses: actions/upload-artifact@v4
         with:
           name: ARGON-Windows-x64
-          path: ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup-0.2.0.exe
+          path: |
+            ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup-0.2.0.exe
+            ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup.exe.sha256
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -127,7 +141,8 @@ jobs:
         run: |
           $tag = "argon-temp-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
           $installer = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup-0.2.0.exe'
-          gh release create $tag "$installer#ARGON-Setup.exe" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
+          $checksum = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup.exe.sha256'
+          gh release create $tag "$installer#ARGON-Setup.exe" "$checksum#ARGON-Setup.exe.sha256" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release publishing failed.' }
           $old = gh release list --repo 'ItzRealShiki/Fabric-26.3-Mods' --limit 100 --json tagName | ConvertFrom-Json
           foreach ($item in $old) {
