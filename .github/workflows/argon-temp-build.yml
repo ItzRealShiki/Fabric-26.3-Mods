@@ -47,18 +47,55 @@ jobs:
         shell: pwsh
         run: |
           $parts = Get-ChildItem 'ARGON-Temp/source-parts' -Filter 'part-*.b64' | Sort-Object Name
-          if ($parts.Count -ne 14) { throw "Expected 14 source archive parts, found $($parts.Count)." }
+          if ($parts.Count -ne 13) { throw "Expected 13 source archive parts, found $($parts.Count)." }
           $encoded = (($parts | ForEach-Object { (Get-Content -Raw $_.FullName).Trim() }) -join '')
-          if ($encoded.Length -ne 27220) { throw "Unexpected Base64 length: $($encoded.Length)." }
+          if ($encoded.Length -ne 26992) { throw "Unexpected Base64 length: $($encoded.Length)." }
           $archive = Join-Path $env:RUNNER_TEMP 'argon-source.tar.gz'
           [System.IO.File]::WriteAllBytes($archive, [Convert]::FromBase64String($encoded))
           $actualHash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expectedHash = '2f1c3e2a9246c06e0028de108eda5acfe3ccd737faf50794019f2cefadbe89c5'
+          $expectedHash = 'b921d2e99d28b2955202b063c8bb2134f3c3e472cbf01dc01e38fb0b706694f6'
           if ($actualHash -ne $expectedHash) { throw "Source archive SHA-256 mismatch: $actualHash" }
           $sourceRoot = Join-Path $env:RUNNER_TEMP 'argon-source'
           New-Item -ItemType Directory -Force -Path $sourceRoot | Out-Null
           tar -xzf $archive -C $sourceRoot
           if (-not (Test-Path (Join-Path $sourceRoot 'ARGON/CMakeLists.txt'))) { throw 'ARGON CMakeLists.txt is missing after extraction.' }
+          $batch = @'
+@echo off
+setlocal EnableExtensions
+if not defined QT_ROOT set "QT_ROOT=C:\Qt\6.8.3\msvc2022_64"
+if not defined ISCC set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if not exist "%QT_ROOT%\lib\cmake\Qt6\Qt6Config.cmake" goto missing_qt
+if not exist "%QT_ROOT%\bin\windeployqt.exe" goto missing_deploy
+if not exist "%ISCC%" goto missing_iscc
+set "PATH=%QT_ROOT%\bin;%PATH%"
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="%QT_ROOT%"
+if errorlevel 1 exit /b 1
+cmake --build build --config Release
+if errorlevel 1 exit /b 1
+if exist deploy rmdir /s /q deploy
+if not exist dist mkdir dist
+if not exist deploy mkdir deploy
+"%QT_ROOT%\bin\windeployqt.exe" --release --compiler-runtime --dir "%CD%\deploy" "%CD%\build\Release\ARGON.exe"
+if errorlevel 1 exit /b 1
+copy /y "LICENSE-ARGON.txt" "deploy\LICENSE-ARGON.txt" >nul
+copy /y "THIRD_PARTY_NOTICES.md" "deploy\THIRD_PARTY_NOTICES.md" >nul
+set "ARGON_DEPLOY_DIR=%CD%\deploy"
+set "ARGON_OUTPUT_DIR=%CD%\dist"
+"%ISCC%" "packaging\argon.iss"
+if errorlevel 1 exit /b 1
+echo Installer created in dist\
+exit /b 0
+:missing_qt
+echo Qt SDK missing. Set QT_ROOT to your Qt MSVC kit.
+exit /b 1
+:missing_deploy
+echo windeployqt.exe was not found.
+exit /b 1
+:missing_iscc
+echo Inno Setup compiler not found: "%ISCC%".
+exit /b 1
+'@
+          Set-Content -Path (Join-Path $sourceRoot 'ARGON/package-windows.bat') -Value $batch -Encoding ascii
           "ARGON_SOURCE_DIR=$sourceRoot\ARGON" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build and package installer
