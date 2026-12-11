@@ -45,5 +45,5 @@ jobs:
                       f = tf.extractfile(m)
                       data = f.read().decode("utf-8", errors="replace") if f else ""
                       print(f"\\n=== SOURCE: {m.name} ({len(data)} chars) ===")
-                      print(data[:16000])
+                      print(data if m.name.endswith("BrowserWindow.cpp") else data[:16000])
           PY
