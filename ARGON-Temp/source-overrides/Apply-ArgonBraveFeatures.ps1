@@ -260,20 +260,19 @@ if (-not $cpp.Contains('Unpin this tab before closing it.')) {
     $cpp = [regex]::Replace($cpp, $closeTabPattern, '$1' + $closeGuard, 1)
 }
 
-$titleAnchor = @'
-    const QString safeTitle = title.trimmed().isEmpty() ? QStringLiteral("New Tab") : title.trimmed();
-    m_tabBar->setTabText(index, safeTitle.left(24));
-'@
-$titleReplacement = @'
-    QString safeTitle = title.trimmed().isEmpty() ? QStringLiteral("New Tab") : title.trimmed();
+if (-not $cpp.Contains('const bool pinned = m_tabBar->tabData(index)')) {
+    $titlePattern = '(?s)(void BrowserWindow::updateTabTitle\(QWebEngineView \*view,\s*const QString &title\)\s*\{.*?)(?:const QString|QString)\s+safeTitle\s*=\s*(.*?);\s*m_tabBar->setTabText\(index,\s*safeTitle\.left\(24\)\);'
+    if (-not [regex]::IsMatch($cpp, $titlePattern)) {
+        throw 'Could not locate updateTabTitle() text assignment for pinned tab labels.'
+    }
+    $titleReplacement = @'
+$1    QString safeTitle = $2;
     const bool pinned = m_tabBar->tabData(index).toMap().value(QStringLiteral("pinned")).toBool();
     if (pinned)
         safeTitle.prepend(QStringLiteral("◆ "));
     m_tabBar->setTabText(index, safeTitle.left(pinned ? 22 : 24));
 '@
-if (-not $cpp.Contains('const bool pinned = m_tabBar->tabData(index)')) {
-    if (-not $cpp.Contains($titleAnchor)) { throw 'Pinned tab title insertion point missing.' }
-    $cpp = $cpp.Replace($titleAnchor, $titleReplacement)
+    $cpp = [regex]::Replace($cpp, $titlePattern, $titleReplacement.TrimEnd(), 1)
 }
 
 $bookmarkHistoryRefresh = @'
