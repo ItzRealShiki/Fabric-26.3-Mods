@@ -212,10 +212,12 @@ $cmake = $cmake.Replace(
 )
 $projectVersionPlaceholder = '$' + '{PROJECT_VERSION}'
 $buildNumberPlaceholder = '$' + '{ARGON_BUILD_NUMBER}'
-$cmake = $cmake.Replace(
-    'ARGON_VERSION="' + $projectVersionPlaceholder + '")',
-    'ARGON_VERSION="' + $projectVersionPlaceholder + '" ARGON_BUILD_NUMBER="' + $buildNumberPlaceholder + '")'
-)
+$versionDefinition = '    ARGON_VERSION="' + $projectVersionPlaceholder + '"'
+$buildDefinition = $versionDefinition + [Environment]::NewLine + '    ARGON_BUILD_NUMBER="' + $buildNumberPlaceholder + '"'
+if (-not $cmake.Contains('ARGON_BUILD_NUMBER="' + $buildNumberPlaceholder + '"')) {
+    if (-not $cmake.Contains($versionDefinition)) { throw 'Could not locate ARGON_VERSION compile definition.' }
+    $cmake = $cmake.Replace($versionDefinition, $buildDefinition)
+}
 if (-not $cmake.Contains('Qt6::Network')) { throw 'Could not add Qt Network to CMake.' }
 if (-not $cmake.Contains('ARGON_BUILD_NUMBER="' + $buildNumberPlaceholder + '"')) {
     throw 'Could not add ARGON_BUILD_NUMBER compile definition.'
