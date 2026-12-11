@@ -288,6 +288,22 @@ if (-not $cpp.Contains('const bool pinned = m_tabBar->tabData(index)')) {
     $cpp = $cpp.Replace($titleAnchor, $titleReplacement)
 }
 
+$bookmarkHistoryRefresh = @'
+$saveBookmarksPattern = '(?s)(void BrowserWindow::saveBookmarks\(\)\s*\{.*?m_settings\.sync\(\);\s*)(\})'
+if (-not [regex]::IsMatch($cpp, '(?s)void BrowserWindow::saveBookmarks\(\).*?refreshSidebar\(\);')) {
+    if (-not [regex]::IsMatch($cpp, $saveBookmarksPattern)) { throw 'Could not find saveBookmarks() for sidebar refresh.' }
+    $cpp = [regex]::Replace($cpp, $saveBookmarksPattern,
+        '$1    refreshSidebar();' + [Environment]::NewLine + '$2', 1)
+}
+$saveHistoryPattern = '(?s)(void BrowserWindow::saveHistory\(\)\s*\{.*?m_settings\.sync\(\);\s*)(\})'
+if (-not [regex]::IsMatch($cpp, '(?s)void BrowserWindow::saveHistory\(\).*?refreshSidebar\(\);')) {
+    if (-not [regex]::IsMatch($cpp, $saveHistoryPattern)) { throw 'Could not find saveHistory() for sidebar refresh.' }
+    $cpp = [regex]::Replace($cpp, $saveHistoryPattern,
+        '$1    refreshSidebar();' + [Environment]::NewLine + '$2', 1)
+}
+
+'@
+
 $targetAnchor = @'
         updateChrome();
         applyGamingMode();
