@@ -245,26 +245,19 @@ if (-not $cpp.Contains('QVariantMap initialTabData;')) {
     )
 }
 
-$closeAnchor = @'
-    if (index < 0 || index >= m_pages->count())
-        return;
-
-    QWidget *page = m_pages->widget(index);
-'@
-$closeReplacement = @'
-    if (index < 0 || index >= m_pages->count())
-        return;
-
+$closeTabPattern = '(?s)(void BrowserWindow::closeTab\(int index\)\s*\{\s*if\s*\(index\s*<\s*0\s*\|\|\s*index\s*>=\s*m_pages->count\(\)\)\s*return;\s*)'
+if (-not $cpp.Contains('Unpin this tab before closing it.')) {
+    if (-not [regex]::IsMatch($cpp, $closeTabPattern)) {
+        throw 'Could not locate closeTab() to add pinned-tab protection.'
+    }
+    $closeGuard = @'
     if (m_tabBar->tabData(index).toMap().value(QStringLiteral("pinned")).toBool()) {
         showStatus(QStringLiteral("Unpin this tab before closing it."));
         return;
     }
 
-    QWidget *page = m_pages->widget(index);
 '@
-if (-not $cpp.Contains('Unpin this tab before closing it.')) {
-    if (-not $cpp.Contains($closeAnchor)) { throw 'Pinned-tab close guard insertion point missing.' }
-    $cpp = $cpp.Replace($closeAnchor, $closeReplacement)
+    $cpp = [regex]::Replace($cpp, $closeTabPattern, '$1' + $closeGuard, 1)
 }
 
 $titleAnchor = @'
