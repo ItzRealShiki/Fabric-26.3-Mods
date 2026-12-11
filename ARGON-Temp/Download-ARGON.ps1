@@ -135,7 +135,8 @@ try {
     Write-Host ''
     Write-Host 'ARGON wurde erfolgreich aktualisiert/installiert.' -ForegroundColor Green
     Write-Host 'Deine Browserdaten, Lesezeichen und Einstellungen bleiben erhalten.' -ForegroundColor Green
-    Write-Host 'Starte ARGON ueber das Startmenue oder den folgenden Pfad:' -ForegroundColor Cyan
+    Write-Host 'Starte ARGON jetzt ...' -ForegroundColor Cyan
+    Start-Process -FilePath $installedExe
     Write-Host $installedExe
 } finally {
     Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
