@@ -15,11 +15,26 @@ if (-not $header.Contains('void toggleDeveloperTools();')) {
     if (-not $header.Contains('    void setupUi();')) { throw 'BrowserWindow header method anchor missing.' }
     $header = $header.Replace(
         '    void setupUi();',
-        '    void toggleDeveloperTools();' + [Environment]::NewLine + '    void setupUi();'
+        '    void toggleDeveloperTools();' + [Environment]::NewLine +
+        '    void toggleSidebar();' + [Environment]::NewLine +
+        '    void refreshSidebar();' + [Environment]::NewLine + '    void setupUi();'
+    )
+} elseif (-not $header.Contains('void toggleSidebar();')) {
+    $header = $header.Replace(
+        '    void toggleDeveloperTools();',
+        '    void toggleDeveloperTools();' + [Environment]::NewLine +
+        '    void toggleSidebar();' + [Environment]::NewLine +
+        '    void refreshSidebar();'
     )
 }
 if (-not $header.Contains('class QDockWidget;')) {
     $header = $header.Replace('class QLineEdit;', 'class QDockWidget;' + [Environment]::NewLine + 'class QLineEdit;')
+}
+if (-not $header.Contains('class QListWidget;')) {
+    $header = $header.Replace('class QLineEdit;', 'class QListWidget;' + [Environment]::NewLine + 'class QLineEdit;')
+}
+if (-not $header.Contains('class QTabWidget;')) {
+    $header = $header.Replace('class QLineEdit;', 'class QTabWidget;' + [Environment]::NewLine + 'class QLineEdit;')
 }
 if (-not $header.Contains('QToolButton *m_devToolsButton = nullptr;')) {
     $header = $header.Replace(
@@ -34,6 +49,16 @@ if (-not $header.Contains('QDockWidget *m_devToolsDock = nullptr;')) {
         '    QDockWidget *m_devToolsDock = nullptr;' + [Environment]::NewLine +
         '    QWebEngineView *m_devToolsView = nullptr;' + [Environment]::NewLine +
         '    QWebEngineProfile *m_profile = nullptr;'
+    )
+}
+if (-not $header.Contains('QDockWidget *m_sidebarDock = nullptr;')) {
+    $header = $header.Replace(
+        '    QDockWidget *m_devToolsDock = nullptr;',
+        '    QDockWidget *m_devToolsDock = nullptr;' + [Environment]::NewLine +
+        '    QDockWidget *m_sidebarDock = nullptr;' + [Environment]::NewLine +
+        '    QTabWidget *m_sidebarTabs = nullptr;' + [Environment]::NewLine +
+        '    QListWidget *m_sidebarBookmarks = nullptr;' + [Environment]::NewLine +
+        '    QListWidget *m_sidebarHistory = nullptr;'
     )
 }
 [IO.File]::WriteAllText($headerPath, $header, [Text.UTF8Encoding]::new($false))
@@ -159,10 +184,24 @@ if (-not $cpp.Contains('m_devToolsButton = makeToolButton')) {
     if (-not $cpp.Contains($buttonAnchor)) { throw 'Developer tools toolbar button insertion point missing.' }
     $cpp = $cpp.Replace($buttonAnchor, $buttonReplacement.TrimEnd())
 }
+if (-not $cpp.Contains('m_sidebarButton = makeToolButton')) {
+    $sidebarButton = '    m_sidebarButton = makeToolButton(QStringLiteral("▤"), QStringLiteral("navButton"),' +
+        [Environment]::NewLine + '                                      QStringLiteral("Sidebar (Ctrl+Shift+S)"), navigation);'
+    $cpp = $cpp.Replace('    m_devToolsButton = makeToolButton(QStringLiteral("</>"), QStringLiteral("navButton"),' +
+        [Environment]::NewLine + '                                      QStringLiteral("Developer tools (F12)"), navigation);',
+        '    m_devToolsButton = makeToolButton(QStringLiteral("</>"), QStringLiteral("navButton"),' +
+        [Environment]::NewLine + '                                      QStringLiteral("Developer tools (F12)"), navigation);' +
+        [Environment]::NewLine + $sidebarButton)
+}
 $layoutAnchor = '    navigationLayout->addWidget(m_downloadButton);'
 if (-not $cpp.Contains('navigationLayout->addWidget(m_devToolsButton);')) {
     if (-not $cpp.Contains($layoutAnchor)) { throw 'Developer tools toolbar layout insertion point missing.' }
     $cpp = $cpp.Replace($layoutAnchor, $layoutAnchor + [Environment]::NewLine + '    navigationLayout->addWidget(m_devToolsButton);')
+}
+if (-not $cpp.Contains('navigationLayout->addWidget(m_sidebarButton);')) {
+    $cpp = $cpp.Replace('    navigationLayout->addWidget(m_devToolsButton);',
+        '    navigationLayout->addWidget(m_devToolsButton);' + [Environment]::NewLine +
+        '    navigationLayout->addWidget(m_sidebarButton);')
 }
 if (-not $cpp.Contains('connect(m_devToolsButton')) {
     $connectAnchor = '    connect(m_downloadButton, &QToolButton::clicked, this, &BrowserWindow::openDownloads);'
@@ -170,8 +209,18 @@ if (-not $cpp.Contains('connect(m_devToolsButton')) {
     $cpp = $cpp.Replace($connectAnchor, $connectAnchor + [Environment]::NewLine +
         '    connect(m_devToolsButton, &QToolButton::clicked, this, &BrowserWindow::toggleDeveloperTools);')
 }
+if (-not $cpp.Contains('connect(m_sidebarButton')) {
+    $cpp = $cpp.Replace('    connect(m_devToolsButton, &QToolButton::clicked, this, &BrowserWindow::toggleDeveloperTools);',
+        '    connect(m_devToolsButton, &QToolButton::clicked, this, &BrowserWindow::toggleDeveloperTools);' +
+        [Environment]::NewLine + '    connect(m_sidebarButton, &QToolButton::clicked, this, &BrowserWindow::toggleSidebar);')
+}
 
 $menuAnchor = '    QAction *downloadsAction = menu->addAction(QStringLiteral("Open downloads"));'
+if (-not $cpp.Contains('Sidebar (Ctrl+Shift+S)')) {
+    $sidebarMenu = '    QAction *sidebarAction = menu->addAction(QStringLiteral("Sidebar (Ctrl+Shift+S)"));' +
+        [Environment]::NewLine + '    connect(sidebarAction, &QAction::triggered, this, &BrowserWindow::toggleSidebar);'
+    $cpp = $cpp.Replace($menuAnchor, $menuAnchor + [Environment]::NewLine + $sidebarMenu)
+}
 if (-not $cpp.Contains('Developer tools (F12)')) {
     if (-not $cpp.Contains($menuAnchor)) { throw 'Developer tools menu insertion point missing.' }
     $cpp = $cpp.Replace(
@@ -255,6 +304,79 @@ if (-not $cpp.Contains('m_devToolsView->page()->setInspectedPage(activeView->pag
 
 $method = @'
 
+
+void BrowserWindow::toggleSidebar()
+{
+    if (!m_sidebarDock) {
+        m_sidebarDock = new QDockWidget(QStringLiteral("ARGON Sidebar"), this);
+        m_sidebarDock->setObjectName(QStringLiteral("argonSidebarDock"));
+        m_sidebarDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+        m_sidebarDock->setMinimumWidth(230);
+        m_sidebarDock->setMaximumWidth(360);
+
+        auto *container = new QWidget(m_sidebarDock);
+        auto *layout = new QVBoxLayout(container);
+        layout->setContentsMargins(10, 12, 10, 10);
+        layout->setSpacing(10);
+
+        auto *heading = new QLabel(QStringLiteral("WORKSPACE"), container);
+        heading->setObjectName(QStringLiteral("dialogSection"));
+
+        m_sidebarTabs = new QTabWidget(container);
+        m_sidebarBookmarks = new QListWidget(m_sidebarTabs);
+        m_sidebarHistory = new QListWidget(m_sidebarTabs);
+        m_sidebarTabs->addTab(m_sidebarBookmarks, QStringLiteral("Bookmarks"));
+        m_sidebarTabs->addTab(m_sidebarHistory, QStringLiteral("History"));
+
+        layout->addWidget(heading);
+        layout->addWidget(m_sidebarTabs, 1);
+        m_sidebarDock->setWidget(container);
+        addDockWidget(Qt::LeftDockWidgetArea, m_sidebarDock);
+
+        connect(m_sidebarBookmarks, &QListWidget::itemDoubleClicked, this,
+                [this](QListWidgetItem *item) {
+            if (item)
+                navigateTab(m_tabBar->currentIndex(), item->data(Qt::UserRole).toString());
+        });
+        connect(m_sidebarHistory, &QListWidget::itemDoubleClicked, this,
+                [this](QListWidgetItem *item) {
+            if (item)
+                navigateTab(m_tabBar->currentIndex(), item->data(Qt::UserRole).toString());
+        });
+    }
+
+    refreshSidebar();
+    if (m_sidebarDock->isVisible()) {
+        m_sidebarDock->hide();
+    } else {
+        m_sidebarDock->show();
+        m_sidebarDock->raise();
+    }
+}
+
+void BrowserWindow::refreshSidebar()
+{
+    if (m_sidebarBookmarks) {
+        m_sidebarBookmarks->clear();
+        for (const SavedPage &saved : m_bookmarks) {
+            auto *item = new QListWidgetItem(
+                QStringLiteral("%1\n%2").arg(saved.title, saved.url.host()),
+                m_sidebarBookmarks);
+            item->setData(Qt::UserRole, saved.url.toString());
+        }
+    }
+
+    if (m_sidebarHistory) {
+        m_sidebarHistory->clear();
+        for (const SavedPage &saved : m_history) {
+            auto *item = new QListWidgetItem(
+                QStringLiteral("%1\n%2").arg(saved.title, saved.url.host()),
+                m_sidebarHistory);
+            item->setData(Qt::UserRole, saved.url.toString());
+        }
+    }
+}
+
 void BrowserWindow::toggleDeveloperTools()
 {
     auto *view = currentWebView();
@@ -304,6 +426,11 @@ $shortcutReplacement = @'
 if (-not $cpp.Contains('addShortcut(QStringLiteral("F12")')) {
     if (-not $cpp.Contains($shortcutAnchor)) { throw 'Developer tools shortcut insertion point missing.' }
     $cpp = $cpp.Replace($shortcutAnchor, $shortcutReplacement.TrimEnd())
+}
+if (-not $cpp.Contains('addShortcut(QStringLiteral("Ctrl+Shift+S")')) {
+    $cpp = $cpp.Replace('    addShortcut(QStringLiteral("F12"), [this]() { toggleDeveloperTools(); });',
+        '    addShortcut(QStringLiteral("F12"), [this]() { toggleDeveloperTools(); });' +
+        [Environment]::NewLine + '    addShortcut(QStringLiteral("Ctrl+Shift+S"), [this]() { toggleSidebar(); });')
 }
 
 [IO.File]::WriteAllText($cppPath, $cpp, [Text.UTF8Encoding]::new($false))
