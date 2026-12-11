@@ -10,3 +10,5 @@
 - The PowerShell and CMD install commands download the newest successful release, verify SHA-256, and run the installer silently. They stop safely if there is no release or checksum validation fails.
 - The Actions artifact is retained for one day as a backup.
 - No paid GitHub Actions runners, Packages, Codespaces, or external AI APIs are used.
+
+- Packaging fix for the per-user Inno Setup script: ensure a trailing line break after the generated [Setup] section so following sections such as [Languages] remain separate.
