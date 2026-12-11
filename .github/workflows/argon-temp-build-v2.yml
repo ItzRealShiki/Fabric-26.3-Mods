@@ -56,13 +56,16 @@ jobs:
           $homeOverride = Join-Path $overrideRoot 'HomePage.cpp'
           $stylePatch = Join-Path $overrideRoot 'Apply-ArgonBraveStyle.ps1'
           $updaterPatch = Join-Path $overrideRoot 'Apply-ArgonUpdater.ps1'
+          $featuresPatch = Join-Path $overrideRoot 'Apply-ArgonBraveFeatures.ps1'
           if (-not (Test-Path $homeOverride)) { throw 'ARGON HomePage.cpp override not found.' }
           if (-not (Test-Path $stylePatch)) { throw 'ARGON browser style patch not found.' }
           if (-not (Test-Path $updaterPatch)) { throw 'ARGON updater patch not found.' }
+          if (-not (Test-Path $featuresPatch)) { throw 'ARGON browser features patch not found.' }
           Copy-Item -LiteralPath $homeOverride -Destination (Join-Path $source 'ARGON/src/HomePage.cpp') -Force
           & $stylePatch -SourceRoot (Join-Path $source 'ARGON')
           & $updaterPatch -SourceRoot (Join-Path $source 'ARGON')
-          Write-Host 'Applied Brave-inspired ARGON interface and updater sources.'
+          & $featuresPatch -SourceRoot (Join-Path $source 'ARGON')
+          Write-Host 'Applied ARGON violet theme, gaming/development home, updater and tab/devtools features.'
           $windowSource = Join-Path $source 'ARGON/src/BrowserWindow.cpp'
           if (-not (Test-Path $windowSource)) { throw 'BrowserWindow.cpp not found in ARGON source.' }
           $windowText = [IO.File]::ReadAllText($windowSource)
