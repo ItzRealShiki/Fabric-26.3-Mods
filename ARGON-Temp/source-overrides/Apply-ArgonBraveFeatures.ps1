@@ -223,12 +223,12 @@ if (-not $cpp.Contains('connect(m_sidebarButton')) {
 }
 
 $menuAnchor = '    QAction *downloadsAction = menu->addAction(QStringLiteral("Open downloads"));'
-if (-not $cpp.Contains('Sidebar (Ctrl+Shift+S)')) {
+if (-not $cpp.Contains('QAction *sidebarAction')) {
     $sidebarMenu = '    QAction *sidebarAction = menu->addAction(QStringLiteral("Sidebar (Ctrl+Shift+S)"));' +
         [Environment]::NewLine + '    connect(sidebarAction, &QAction::triggered, this, &BrowserWindow::toggleSidebar);'
     $cpp = $cpp.Replace($menuAnchor, $menuAnchor + [Environment]::NewLine + $sidebarMenu)
 }
-if (-not $cpp.Contains('Developer tools (F12)')) {
+if (-not $cpp.Contains('QAction *devToolsAction')) {
     if (-not $cpp.Contains($menuAnchor)) { throw 'Developer tools menu insertion point missing.' }
     $cpp = $cpp.Replace(
         $menuAnchor,
