@@ -104,10 +104,10 @@ jobs:
           $issPath = Join-Path $argonRoot 'packaging/argon.iss'
           if (-not (Test-Path $issPath)) { throw 'Inno Setup script not found.' }
           $issText = [IO.File]::ReadAllText($issPath)
-          $setupMatch = [regex]::Match($issText, '(?ms)^\[Setup\]`r?`n(?<body>.*?)(?=^\[|\z)')
+          $setupMatch = [regex]::Match($issText, '(?ms)^\[Setup\]\r?\n(?<body>.*?)(?=^\[|\z)')
           if (-not $setupMatch.Success) { throw 'The Inno Setup script has no [Setup] section.' }
 
-          $setupLines = @($setupMatch.Groups['body'].Value -split '`r?`n' | Where-Object {
+          $setupLines = @($setupMatch.Groups['body'].Value -split '\r?\n' | Where-Object {
             $_ -notmatch '^\s*(PrivilegesRequired|DefaultDirName)\s*='
           })
           $setupLines += 'PrivilegesRequired=lowest'
