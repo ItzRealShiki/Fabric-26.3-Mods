@@ -43,6 +43,13 @@ if (-not $header.Contains('QToolButton *m_devToolsButton = nullptr;')) {
         '    QToolButton *m_devToolsButton = nullptr;'
     )
 }
+if (-not $header.Contains('QToolButton *m_sidebarButton = nullptr;')) {
+    $header = $header.Replace(
+        '    QToolButton *m_devToolsButton = nullptr;',
+        '    QToolButton *m_devToolsButton = nullptr;' + [Environment]::NewLine +
+        '    QToolButton *m_sidebarButton = nullptr;'
+    )
+}
 if (-not $header.Contains('QDockWidget *m_devToolsDock = nullptr;')) {
     $header = $header.Replace(
         '    QWebEngineProfile *m_profile = nullptr;',
@@ -431,6 +438,18 @@ if (-not $cpp.Contains('addShortcut(QStringLiteral("Ctrl+Shift+S")')) {
     $cpp = $cpp.Replace('    addShortcut(QStringLiteral("F12"), [this]() { toggleDeveloperTools(); });',
         '    addShortcut(QStringLiteral("F12"), [this]() { toggleDeveloperTools(); });' +
         [Environment]::NewLine + '    addShortcut(QStringLiteral("Ctrl+Shift+S"), [this]() { toggleSidebar(); });')
+}
+
+
+$saveBookmarksPattern = '(?s)(void BrowserWindow::saveBookmarks\(\)\s*\{.*?m_settings\.sync\(\);\s*)(\})'
+if ($cpp -notmatch '(?s)void BrowserWindow::saveBookmarks\(\).*?refreshSidebar\(\);') {
+    if (-not [regex]::IsMatch($cpp, $saveBookmarksPattern)) { throw 'Could not find saveBookmarks() for sidebar refresh.' }
+    $cpp = [regex]::Replace($cpp, $saveBookmarksPattern, '$1    refreshSidebar();' + [Environment]::NewLine + '$2', 1)
+}
+$saveHistoryPattern = '(?s)(void BrowserWindow::saveHistory\(\)\s*\{.*?m_settings\.sync\(\);\s*)(\})'
+if ($cpp -notmatch '(?s)void BrowserWindow::saveHistory\(\).*?refreshSidebar\(\);') {
+    if (-not [regex]::IsMatch($cpp, $saveHistoryPattern)) { throw 'Could not find saveHistory() for sidebar refresh.' }
+    $cpp = [regex]::Replace($cpp, $saveHistoryPattern, '$1    refreshSidebar();' + [Environment]::NewLine + '$2', 1)
 }
 
 [IO.File]::WriteAllText($cppPath, $cpp, [Text.UTF8Encoding]::new($false))
