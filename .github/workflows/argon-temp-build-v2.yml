@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'ARGON-Temp/BUILD-NOTES.md'
+      - 'ARGON-Temp/source-overrides/**'
       - '.github/workflows/argon-temp-build-v2.yml'
   workflow_dispatch:
 
