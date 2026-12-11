@@ -205,16 +205,16 @@ if (-not $cpp.Contains('navigationLayout->addWidget(m_sidebarButton);')) {
         '    navigationLayout->addWidget(m_devToolsButton);' + [Environment]::NewLine +
         '    navigationLayout->addWidget(m_sidebarButton);')
 }
+$toolbarButtonsAnchor = '    navigationLayout->addWidget(m_sidebarButton);'
 if (-not $cpp.Contains('connect(m_devToolsButton')) {
-    $connectAnchor = '    connect(m_downloadButton, &QToolButton::clicked, this, &BrowserWindow::openDownloads);'
-    if (-not $cpp.Contains($connectAnchor)) { throw 'Developer tools toolbar connection insertion point missing.' }
-    $cpp = $cpp.Replace($connectAnchor, $connectAnchor + [Environment]::NewLine +
+    if (-not $cpp.Contains($toolbarButtonsAnchor)) { throw 'Developer tools toolbar connection insertion point missing.' }
+    $cpp = $cpp.Replace($toolbarButtonsAnchor, $toolbarButtonsAnchor + [Environment]::NewLine +
         '    connect(m_devToolsButton, &QToolButton::clicked, this, &BrowserWindow::toggleDeveloperTools);')
 }
 if (-not $cpp.Contains('connect(m_sidebarButton')) {
-    $cpp = $cpp.Replace('    connect(m_devToolsButton, &QToolButton::clicked, this, &BrowserWindow::toggleDeveloperTools);',
-        '    connect(m_devToolsButton, &QToolButton::clicked, this, &BrowserWindow::toggleDeveloperTools);' +
-        [Environment]::NewLine + '    connect(m_sidebarButton, &QToolButton::clicked, this, &BrowserWindow::toggleSidebar);')
+    if (-not $cpp.Contains($toolbarButtonsAnchor)) { throw 'Sidebar toolbar connection insertion point missing.' }
+    $cpp = $cpp.Replace($toolbarButtonsAnchor, $toolbarButtonsAnchor + [Environment]::NewLine +
+        '    connect(m_sidebarButton, &QToolButton::clicked, this, &BrowserWindow::toggleSidebar);')
 }
 
 $menuAnchor = '    QAction *downloadsAction = menu->addAction(QStringLiteral("Open downloads"));'
