@@ -20,3 +20,6 @@
 
 - Packaging fix for the per-user Inno Setup script: ensure a trailing line break after the generated [Setup] section so following sections such as [Languages] remain separate.
 - Versioned installer discovery avoids assuming that the installer filename always ends in a fixed version number.
+
+- The latest interface workflow is rebuilt as a clean GitHub Actions YAML file; installer discovery uses the generated version number rather than a fixed old filename.
+- The sidebar includes a bookmarks list and browsing-history list. Tab groups are visual labels (Gaming, Development, Other); they do not yet move tabs into separate native tab-group containers.
