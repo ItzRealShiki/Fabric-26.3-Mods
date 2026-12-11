@@ -1,27 +1,35 @@
-# ARGON temporary build area
+# ARGON Browser
 
-This folder temporarily hosts the **ARGON desktop browser** inside the existing `ItzRealShiki/Fabric-26.3-Mods` repository. ARGON is a separate Windows desktop application (C++ / Qt WebEngine); it is **not** a Minecraft/Fabric mod. Existing mod folders are left untouched.
+ARGON is a personal Windows desktop browser project. It is hosted temporarily in this repository under `ARGON-Temp/`; it is not a Minecraft/Fabric mod.
 
-## Download the latest Windows installer
+## One-command installation (Windows)
 
-PowerShell (no GitHub CLI needed):
+Run this in **PowerShell**:
 
 ```powershell
 irm https://raw.githubusercontent.com/ItzRealShiki/Fabric-26.3-Mods/main/ARGON-Temp/Download-ARGON.ps1 | iex
 ```
 
-CMD:
+Run this in **CMD**:
 
-```bat
-curl.exe -L https://raw.githubusercontent.com/ItzRealShiki/Fabric-26.3-Mods/main/ARGON-Temp/Download-ARGON.cmd -o Download-ARGON.cmd && Download-ARGON.cmd
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$s = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/ItzRealShiki/Fabric-26.3-Mods/main/ARGON-Temp/Download-ARGON.ps1'; Invoke-Expression $s"
 ```
 
-The downloader finds the latest published ARGON build and saves `ARGON-Setup.exe` into `%USERPROFILE%\Downloads\ARGON`. It does not execute the installer automatically. A release must exist first.
+Both commands download the latest successful ARGON Windows installer, verify its SHA-256 checksum, and run a quiet **per-user** installation. No administrator access should be required. The installer is not started unless the checksum matches.
+
+The first successful Windows build must be published before either command can install ARGON. If no release exists yet, the script reports that clearly.
 
 ## Build
 
-The workflow is `.github/workflows/argon-temp-build-v2.yml` at the repository root. It builds on pushes that change this folder or the workflow and can also be started manually in GitHub Actions. Standard GitHub-hosted Windows runners are used; standard runners on public repositories are free under GitHub's published policy. The workflow publishes a single rolling prerelease and removes older `argon-temp-build-*` releases after a new successful build.
+Workflow: `.github/workflows/argon-temp-build-v2.yml`.
 
-## Scope and privacy
+The workflow restores and verifies the archived Qt/C++ sources, builds on a standard Windows x64 hosted runner, packages the desktop app with Inno Setup, and publishes one rolling prerelease. It also uploads a one-day Actions artifact as a backup. Standard GitHub-hosted runners for public repositories are used; there are no paid Actions features, Packages, Codespaces, or external AI APIs in this setup.
 
-The repository is public. Do not put personal browser data, cookies, passwords, private keys, or other secrets in this folder. “Personal use” describes the intended user, not access control: public source and public release downloads can be viewed/downloaded by others. ARGON source code has its own notice in `LICENSE-ARGON.txt`; third-party components keep their own licenses.
+The installer is published as `ARGON-Setup.exe` with `ARGON-Setup.exe.sha256`. Older `argon-temp-build-*` releases are removed only after the new release was successfully published.
+
+## Personal use and privacy
+
+The repository is public, so anyone can inspect its source and download public releases. Personal use describes the intended user, not access control. Do not store browser profiles, cookies, passwords, private keys, or other personal data in this repository.
+
+ARGON-specific source files are covered by `LICENSE-ARGON.txt`. Third-party components retain their own licenses and notices.
