@@ -45,14 +45,13 @@ QTabBar::tab {
     color: #aaa3ba;
     background: #191622;
     border: 1px solid #292436;
-    border-bottom: 0;
-    border-top-left-radius: 13px;
-    border-top-right-radius: 13px;
-    padding: 8px 17px;
-    margin-right: 5px;
+    border-bottom: 1px solid #292436;
+    border-radius: 12px;
+    padding: 7px 15px;
+    margin: 2px 4px;
     min-width: 112px;
     max-width: 220px;
-    height: 23px;
+    height: 25px;
     font-size: 11px;
 }
 QTabBar::tab:selected {
