@@ -13,7 +13,7 @@ irm https://raw.githubusercontent.com/ItzRealShiki/Fabric-26.3-Mods/main/ARGON-T
 Run this in **CMD**:
 
 ```cmd
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$s = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/ItzRealShiki/Fabric-26.3-Mods/main/ARGON-Temp/Download-ARGON.ps1'; Invoke-Expression $s"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Invoke-Expression (Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/ItzRealShiki/Fabric-26.3-Mods/main/ARGON-Temp/Download-ARGON.ps1')"
 ```
 
 Both commands download the latest successful ARGON Windows installer, verify its SHA-256 checksum, and run a quiet **per-user** installation. No administrator access should be required. The installer is not started unless the checksum matches.
