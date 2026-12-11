@@ -1,0 +1,61 @@
+name: ARGON Zen bootstrap validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - argon/zen-accurate-rebuild
+    paths:
+      - "ARGON-Zen/**"
+      - ".github/workflows/argon-zen-bootstrap.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap-check:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout ARGON scaffold
+        uses: actions/checkout@v4
+        with:
+          ref: argon/zen-accurate-rebuild
+
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          $script = Join-Path $PWD "ARGON-Zen/Build-ARGON-Zen.ps1"
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            $script, [ref]$tokens, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+
+      - name: Prepare pinned Zen source and validate ARGON branding
+        shell: pwsh
+        run: |
+          $workRoot = Join-Path $env:RUNNER_TEMP "ARGON-Zen"
+          & (Join-Path $PWD "ARGON-Zen/Build-ARGON-Zen.ps1") -WorkRoot $workRoot
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $source = Join-Path $workRoot "desktop"
+          $config = Get-Content -Raw (Join-Path $source "surfer.json") | ConvertFrom-Json
+          if ($config.appId -ne "argon") { throw "appId was not rebranded." }
+          if ($config.binaryName -ne "argon") { throw "binaryName was not rebranded." }
+          if ($config.brands.release.brandFullName -ne "ARGON Browser") {
+            throw "Release product name was not rebranded."
+          }
+
+          $welcome = Get-Content -Raw (Join-Path $source "src/zen/welcome/ZenWelcome.mjs")
+          if ($welcome -notmatch 'uBlock0@raymondhill\.net') {
+            throw "The upstream welcome flow no longer contains its uBlock Origin integration."
+          }
+          if ($welcome -notmatch 'blockAds:\s*true') {
+            throw "The default ad-blocker choice changed upstream; review before updating the pin."
+          }
+
+          Write-Host "Validated ARGON branding and Zen first-run ad-blocker integration."
