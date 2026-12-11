@@ -291,25 +291,21 @@ if (-not [regex]::IsMatch($cpp, '(?s)void BrowserWindow::saveHistory\(\).*?refre
 
 '@
 
-$targetAnchor = @'
-        updateChrome();
-        applyGamingMode();
-    });
-'@
-$targetReplacement = @'
-        updateChrome();
+if (-not $cpp.Contains('m_devToolsView->page()->setInspectedPage(activeView->page())')) {
+    $tabChangePattern = '(?s)(connect\(m_tabBar,\s*&QTabBar::currentChanged.*?)(applyGamingMode\(\);\s*\}\);)'
+    if (-not [regex]::IsMatch($cpp, $tabChangePattern)) {
+        throw 'Could not locate currentChanged tab handler to rebind Developer Tools.'
+    }
+    $devToolsRebind = @'
         if (m_devToolsDock && m_devToolsDock->isVisible() && m_devToolsView) {
             if (auto *activeView = currentWebView()) {
                 activeView->page()->setDevToolsPage(m_devToolsView->page());
                 m_devToolsView->page()->setInspectedPage(activeView->page());
             }
         }
-        applyGamingMode();
-    });
 '@
-if (-not $cpp.Contains('m_devToolsView->page()->setInspectedPage(activeView->page())')) {
-    if (-not $cpp.Contains($targetAnchor)) { throw 'Developer tools tab-change insertion point missing.' }
-    $cpp = $cpp.Replace($targetAnchor, $targetReplacement)
+    $cpp = [regex]::Replace($cpp, $tabChangePattern,
+        '$1' + $devToolsRebind + '$2', 1)
 }
 
 $method = @'
