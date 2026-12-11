@@ -29,6 +29,10 @@ checking upstream changes; it is not silently tracking a moving branch during a 
 The welcome flow is intentionally not rewritten here: preserving the upstream file keeps
 its appearance, behavior and translations in sync with Zen.
 
+The first bootstrap changes the product name and executable identity only. Zen's upstream
+logo/icon assets are not replaced yet; original ARGON artwork must be added before a
+public ARGON-branded release. This does not require changing the Zen interface itself.
+
 ## Prepare on Windows
 
 From this repository, run:
