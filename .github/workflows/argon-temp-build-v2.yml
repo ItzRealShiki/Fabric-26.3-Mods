@@ -145,8 +145,122 @@ jobs:
           } finally {
             Pop-Location
           }
+          $distDir = Join-Path $env:ARGON_SOURCE_DIR 'dist'
+          $installerMatches = @(Get-ChildItem -LiteralPath $distDir -Filter 'ARGON-Setup-*.exe' -File |
+            Where-Object { $_.Name -match '^ARGON-Setup-[0-9][0-9.]*\.exe          $file = Get-Item $installer
+          if ($file.Length -gt 400MB) { throw 'Installer is over 400 MiB; refusing upload.' }
+          Write-Host ('Installer: {0:N1} MiB' -f ($file.Length / 1MB))
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path (Join-Path (Split-Path $installer) 'ARGON-Setup.exe.sha256') -Value "$hash  ARGON-Setup.exe" -Encoding ascii
+
+      - name: Upload one-day build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARGON-Windows-x64
+          path: |
+            ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup-*.exe
+            ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Publish latest installer release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "argon-temp-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
+          $distDir = Join-Path $env:ARGON_SOURCE_DIR 'dist'
+          $installerMatches = @(Get-ChildItem -LiteralPath $distDir -Filter 'ARGON-Setup-*.exe' -File |
+            Where-Object { $_.Name -match '^ARGON-Setup-[0-9][0-9.]*\.exe          $releaseDir = Join-Path $env:ARGON_SOURCE_DIR 'dist/release'
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+          $releaseInstaller = Join-Path $releaseDir 'ARGON-Setup.exe'
+          $releaseChecksum = Join-Path $releaseDir 'ARGON-Setup.exe.sha256'
+          Copy-Item -LiteralPath $installer -Destination $releaseInstaller -Force
+          Copy-Item -LiteralPath $checksum -Destination $releaseChecksum -Force
+          gh release create $tag "$releaseInstaller" "$releaseChecksum" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publishing failed.' }
+          $old = gh release list --repo 'ItzRealShiki/Fabric-26.3-Mods' --limit 100 --json tagName | ConvertFrom-Json
+          foreach ($item in $old) {
+            if ($item.tagName -like 'argon-temp-build-*' -and $item.tagName -ne $tag) {
+              gh release delete $item.tagName --repo 'ItzRealShiki/Fabric-26.3-Mods' --yes --cleanup-tag
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete old release $($item.tagName)." }
+            }
+          }
+          Write-Host "Published $tag"
+ })
+          if ($installerMatches.Count -ne 1) {
+            throw "Expected exactly one versioned ARGON installer in $distDir; found $($installerMatches.Count)."
+          }
+          $installer = $installerMatches[0].FullName
+          $file = Get-Item $installer
+          if ($file.Length -gt 400MB) { throw 'Installer is over 400 MiB; refusing upload.' }
+          Write-Host ('Installer: {0:N1} MiB' -f ($file.Length / 1MB))
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path (Join-Path (Split-Path $installer) 'ARGON-Setup.exe.sha256') -Value "$hash  ARGON-Setup.exe" -Encoding ascii
+
+      - name: Upload one-day build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARGON-Windows-x64
+          path: |
+            ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup-0.2.0.exe
+            ${{ runner.temp }}/argon-source/ARGON/dist/ARGON-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Publish latest installer release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "argon-temp-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
           $installer = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup-0.2.0.exe'
-          if (-not (Test-Path $installer)) { throw 'ARGON installer was not produced.' }
+          $checksum = Join-Path $env:ARGON_SOURCE_DIR 'dist/ARGON-Setup.exe.sha256'
+          $releaseDir = Join-Path $env:ARGON_SOURCE_DIR 'dist/release'
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+          $releaseInstaller = Join-Path $releaseDir 'ARGON-Setup.exe'
+          $releaseChecksum = Join-Path $releaseDir 'ARGON-Setup.exe.sha256'
+          Copy-Item -LiteralPath $installer -Destination $releaseInstaller -Force
+          Copy-Item -LiteralPath $checksum -Destination $releaseChecksum -Force
+          gh release create $tag "$releaseInstaller" "$releaseChecksum" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publishing failed.' }
+          $old = gh release list --repo 'ItzRealShiki/Fabric-26.3-Mods' --limit 100 --json tagName | ConvertFrom-Json
+          foreach ($item in $old) {
+            if ($item.tagName -like 'argon-temp-build-*' -and $item.tagName -ne $tag) {
+              gh release delete $item.tagName --repo 'ItzRealShiki/Fabric-26.3-Mods' --yes --cleanup-tag
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete old release $($item.tagName)." }
+            }
+          }
+          Write-Host "Published $tag"
+ })
+          if ($installerMatches.Count -ne 1) {
+            throw "Expected exactly one versioned ARGON installer before release; found $($installerMatches.Count)."
+          }
+          $installer = $installerMatches[0].FullName
+          $checksum = Join-Path $distDir 'ARGON-Setup.exe.sha256'
+          $releaseDir = Join-Path $env:ARGON_SOURCE_DIR 'dist/release'
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+          $releaseInstaller = Join-Path $releaseDir 'ARGON-Setup.exe'
+          $releaseChecksum = Join-Path $releaseDir 'ARGON-Setup.exe.sha256'
+          Copy-Item -LiteralPath $installer -Destination $releaseInstaller -Force
+          Copy-Item -LiteralPath $checksum -Destination $releaseChecksum -Force
+          gh release create $tag "$releaseInstaller" "$releaseChecksum" --repo 'ItzRealShiki/Fabric-26.3-Mods' --title "ARGON Windows build $env:GITHUB_RUN_NUMBER" --notes 'Temporary personal ARGON desktop browser build.' --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publishing failed.' }
+          $old = gh release list --repo 'ItzRealShiki/Fabric-26.3-Mods' --limit 100 --json tagName | ConvertFrom-Json
+          foreach ($item in $old) {
+            if ($item.tagName -like 'argon-temp-build-*' -and $item.tagName -ne $tag) {
+              gh release delete $item.tagName --repo 'ItzRealShiki/Fabric-26.3-Mods' --yes --cleanup-tag
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete old release $($item.tagName)." }
+            }
+          }
+          Write-Host "Published $tag"
+ })
+          if ($installerMatches.Count -ne 1) {
+            throw "Expected exactly one versioned ARGON installer in $distDir; found $($installerMatches.Count)."
+          }
+          $installer = $installerMatches[0].FullName
           $file = Get-Item $installer
           if ($file.Length -gt 400MB) { throw 'Installer is over 400 MiB; refusing upload.' }
           Write-Host ('Installer: {0:N1} MiB' -f ($file.Length / 1MB))
