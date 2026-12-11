@@ -73,7 +73,7 @@ jobs:
           })
           $setupLines += 'PrivilegesRequired=lowest'
           $setupLines += 'DefaultDirName={localappdata}\Programs\ARGON'
-          $newSetup = "[Setup]`r`n" + ($setupLines -join "`r`n")
+          $newSetup = "[Setup]`r`n" + ($setupLines -join "`r`n") + "`r`n"
           $issText = $issText.Remove($setupMatch.Index, $setupMatch.Length).Insert($setupMatch.Index, $newSetup)
           [IO.File]::WriteAllText($issPath, $issText, [Text.UTF8Encoding]::new($false))
           Write-Host 'Configured per-user installation without administrator privileges.'
