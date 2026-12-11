@@ -53,6 +53,21 @@ QPixmap makeAppIcon(const QString &appId)
     } else if (appId == QStringLiteral("qt")) {
         top = QColor(QStringLiteral("#48b879"));
         bottom = QColor(QStringLiteral("#187c4c"));
+    } else if (appId == QStringLiteral("roblox")) {
+        top = QColor(QStringLiteral("#34323d"));
+        bottom = QColor(QStringLiteral("#111015"));
+    } else if (appId == QStringLiteral("youtube")) {
+        top = QColor(QStringLiteral("#ff5c65"));
+        bottom = QColor(QStringLiteral("#d51e35"));
+    } else if (appId == QStringLiteral("tiktok")) {
+        top = QColor(QStringLiteral("#282632"));
+        bottom = QColor(QStringLiteral("#111017"));
+    } else if (appId == QStringLiteral("reddit")) {
+        top = QColor(QStringLiteral("#ff884d"));
+        bottom = QColor(QStringLiteral("#e34b20"));
+    } else if (appId == QStringLiteral("instagram")) {
+        top = QColor(QStringLiteral("#f7a04d"));
+        bottom = QColor(QStringLiteral("#9c3ed0"));
     } else {
         top = QColor(QStringLiteral("#4848a9"));
         bottom = QColor(QStringLiteral("#29286f"));
@@ -132,6 +147,49 @@ QPixmap makeAppIcon(const QString &appId)
         painter.drawEllipse(QRectF(41, 32, 5, 6));
         painter.setBrush(white);
         painter.drawRoundedRect(QRectF(29, 44, 14, 11), 5, 5);
+    } else if (appId == QStringLiteral("roblox")) {
+        painter.save();
+        painter.translate(36, 36);
+        painter.rotate(30);
+        painter.setBrush(white);
+        painter.drawRoundedRect(QRectF(-18, -18, 36, 36), 2, 2);
+        painter.setBrush(QColor(QStringLiteral("#292631")));
+        painter.drawRoundedRect(QRectF(-6, -6, 12, 12), 1, 1);
+        painter.restore();
+    } else if (appId == QStringLiteral("youtube")) {
+        painter.setBrush(white);
+        painter.drawRoundedRect(QRectF(13, 21, 46, 30), 10, 10);
+        painter.setBrush(QColor(QStringLiteral("#e43d4d")));
+        painter.drawPolygon(QPolygonF{QPointF(31, 28), QPointF(31, 44), QPointF(45, 36)});
+    } else if (appId == QStringLiteral("tiktok")) {
+        QFont noteFont(QStringLiteral("Segoe UI Symbol"), 39, QFont::Bold);
+        painter.setFont(noteFont);
+        painter.setPen(QColor(QStringLiteral("#25f4ee")));
+        painter.drawText(QRectF(15, 11, 48, 52), Qt::AlignCenter, QStringLiteral("♪"));
+        painter.setPen(QColor(QStringLiteral("#fe2c55")));
+        painter.drawText(QRectF(18, 11, 48, 52), Qt::AlignCenter, QStringLiteral("♪"));
+        painter.setPen(white);
+        painter.drawText(QRectF(16, 10, 48, 52), Qt::AlignCenter, QStringLiteral("♪"));
+    } else if (appId == QStringLiteral("reddit")) {
+        painter.setPen(QPen(white, 4, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLine(QPointF(36, 20), QPointF(42, 13));
+        painter.drawEllipse(QRectF(40, 10, 7, 7));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(white);
+        painter.drawEllipse(QRectF(14, 24, 44, 34));
+        painter.setBrush(QColor(QStringLiteral("#ef5a2f")));
+        painter.drawEllipse(QRectF(25, 36, 6, 7));
+        painter.drawEllipse(QRectF(42, 36, 6, 7));
+        painter.setPen(QPen(QColor(QStringLiteral("#ef5a2f")), 2, Qt::SolidLine, Qt::RoundCap));
+        painter.drawArc(QRectF(27, 39, 18, 10), 205 * 16, 130 * 16);
+    } else if (appId == QStringLiteral("instagram")) {
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(white, 4));
+        painter.drawRoundedRect(QRectF(17, 17, 38, 38), 11, 11);
+        painter.drawEllipse(QRectF(27, 27, 18, 18));
+        painter.setBrush(white);
+        painter.setPen(Qt::NoPen);
+        painter.drawEllipse(QRectF(44, 22, 5, 5));
     } else {
         QString glyph;
         int pointSize = 19;
@@ -167,24 +225,26 @@ QPushButton *makeShortcut(const QString &appId,
     auto *button = new QPushButton(parent);
     button->setObjectName(QStringLiteral("shortcutTile"));
     button->setCursor(Qt::PointingHandCursor);
-    button->setFixedSize(112, 104);
+    button->setFixedSize(116, 112);
     button->setToolTip(QStringLiteral("%1 öffnen").arg(name));
 
     auto *layout = new QVBoxLayout(button);
-    layout->setContentsMargins(8, 9, 8, 8);
+    layout->setContentsMargins(8, 9, 8, 7);
     layout->setSpacing(7);
 
     auto *icon = new QLabel(button);
     icon->setObjectName(QStringLiteral("shortcutIcon"));
     icon->setAlignment(Qt::AlignCenter);
-    icon->setPixmap(makeAppIcon(appId));
+    icon->setFixedSize(60, 60);
+    icon->setPixmap(makeAppIcon(appId).scaled(60, 60, Qt::KeepAspectRatio,
+                                               Qt::SmoothTransformation));
 
     auto *label = new QLabel(name, button);
     label->setObjectName(QStringLiteral("shortcutName"));
     label->setAlignment(Qt::AlignCenter);
     label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 
-    layout->addWidget(icon, 1, Qt::AlignHCenter);
+    layout->addWidget(icon, 0, Qt::AlignHCenter);
     layout->addWidget(label, 0, Qt::AlignHCenter);
 
     QObject::connect(button, &QPushButton::clicked, button, [url, onClick]() {
@@ -233,6 +293,98 @@ HomePage::HomePage(QWidget *parent)
     setObjectName(QStringLiteral("homePage"));
     setAttribute(Qt::WA_StyledBackground, true);
 
+    setStyleSheet(QString::fromUtf8(R"QSS(
+        QWidget#homePage {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 #100e17, stop:0.55 #13101d, stop:1 #100e17);
+        }
+        QWidget#homeContent { background: transparent; }
+        QLabel#heroMark {
+            color: #ffffff;
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                stop:0 #a88aff, stop:1 #6547b4);
+            border: 1px solid #bca8ff;
+            border-radius: 17px;
+            font-size: 25px;
+            font-weight: 900;
+        }
+        QLabel#heroBrand {
+            color: #fbf9ff;
+            font-size: 23px;
+            font-weight: 850;
+            letter-spacing: 2px;
+        }
+        QLabel#heroBrandSub {
+            color: #8f879f;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+        QLabel#heroSubheadline { color: #aaa2b7; font-size: 12px; }
+        QFrame#homeSearchBox {
+            background: #1d1927;
+            border: 1px solid #383047;
+            border-radius: 31px;
+        }
+        QFrame#homeSearchBox:hover { border-color: #675384; }
+        QLabel#searchGlyph { color: #c4b1f4; font-size: 27px; }
+        QLineEdit#homeSearchField {
+            color: #f5f1fc;
+            background: transparent;
+            border: none;
+            padding: 8px 2px;
+            font-size: 14px;
+            selection-background-color: #6951a0;
+        }
+        QLineEdit#homeSearchField:focus { border: none; }
+        QPushButton#homeSearchButton {
+            color: #ffffff;
+            background: #7859c4;
+            border: 1px solid #9879e5;
+            border-radius: 22px;
+            padding: 0 18px;
+            font-size: 11px;
+            font-weight: 750;
+        }
+        QPushButton#homeSearchButton:hover {
+            background: #8b6bd7;
+            border-color: #c2adff;
+        }
+        QPushButton#shortcutTile {
+            color: #eee8f8;
+            background: #191622;
+            border: 1px solid #302a3d;
+            border-radius: 19px;
+            padding: 0;
+            text-align: center;
+        }
+        QPushButton#shortcutTile:hover {
+            color: #ffffff;
+            background: #242033;
+            border: 1px solid #8068af;
+        }
+        QPushButton#shortcutTile:pressed { background: #302541; }
+        QLabel#shortcutIcon { background: transparent; border: none; }
+        QLabel#shortcutName {
+            color: #d2cbde;
+            background: transparent;
+            font-size: 10px;
+            font-weight: 650;
+        }
+        QLabel#shortcutSectionTitle {
+            color: #d3c9e6;
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 1px;
+        }
+        QLabel#homeFooter {
+            color: #70687e;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+        }
+    )QSS"));
+
     auto *outer = new QVBoxLayout(this);
     outer->setContentsMargins(28, 24, 28, 22);
     outer->setSpacing(0);
@@ -240,7 +392,7 @@ HomePage::HomePage(QWidget *parent)
 
     auto *content = new QWidget(this);
     content->setObjectName(QStringLiteral("homeContent"));
-    content->setMaximumWidth(820);
+    content->setMaximumWidth(900);
     content->setMinimumWidth(520);
 
     auto *contentLayout = new QVBoxLayout(content);
@@ -273,15 +425,15 @@ HomePage::HomePage(QWidget *parent)
     brandRow->addStretch(1);
 
     auto *subheadline = new QLabel(
-        QStringLiteral("Suchen, entdecken und direkt weitermachen."),
+        QStringLiteral("Dein Platz für Gaming, Videos und alles, was du machst."),
         content);
     subheadline->setObjectName(QStringLiteral("heroSubheadline"));
     subheadline->setAlignment(Qt::AlignCenter);
 
     auto *searchBox = new QFrame(content);
     searchBox->setObjectName(QStringLiteral("homeSearchBox"));
-    searchBox->setMaximumWidth(690);
-    searchBox->setMinimumHeight(58);
+    searchBox->setMaximumWidth(760);
+    searchBox->setMinimumHeight(64);
 
     auto *searchLayout = new QHBoxLayout(searchBox);
     searchLayout->setContentsMargins(20, 7, 9, 7);
@@ -302,7 +454,7 @@ HomePage::HomePage(QWidget *parent)
     auto *searchButton = new QPushButton(QStringLiteral("Suchen"), searchBox);
     searchButton->setObjectName(QStringLiteral("homeSearchButton"));
     searchButton->setCursor(Qt::PointingHandCursor);
-    searchButton->setFixedSize(92, 42);
+    searchButton->setFixedSize(94, 44);
 
     searchLayout->addWidget(searchGlyph);
     searchLayout->addWidget(m_searchField, 1);
@@ -330,26 +482,28 @@ HomePage::HomePage(QWidget *parent)
         QUrl(QStringLiteral("https://www.twitch.tv/"))
     };
 
-    const QList<QPair<QString, QString>> developmentApps{
-        {QStringLiteral("github"), QStringLiteral("GitHub")},
-        {QStringLiteral("cpp"), QStringLiteral("C++ Reference")},
-        {QStringLiteral("qt"), QStringLiteral("Qt Docs")},
-        {QStringLiteral("mdn"), QStringLiteral("MDN")}
+    const QList<QPair<QString, QString>> platformApps{
+        {QStringLiteral("youtube"), QStringLiteral("YouTube")},
+        {QStringLiteral("tiktok"), QStringLiteral("TikTok")},
+        {QStringLiteral("reddit"), QStringLiteral("Reddit")},
+        {QStringLiteral("instagram"), QStringLiteral("Instagram")},
+        {QStringLiteral("github"), QStringLiteral("GitHub")}
     };
-    const QList<QUrl> developmentUrls{
-        QUrl(QStringLiteral("https://github.com/")),
-        QUrl(QStringLiteral("https://en.cppreference.com/")),
-        QUrl(QStringLiteral("https://doc.qt.io/")),
-        QUrl(QStringLiteral("https://developer.mozilla.org/"))
+    const QList<QUrl> platformUrls{
+        QUrl(QStringLiteral("https://www.youtube.com/")),
+        QUrl(QStringLiteral("https://www.tiktok.com/")),
+        QUrl(QStringLiteral("https://www.reddit.com/")),
+        QUrl(QStringLiteral("https://www.instagram.com/")),
+        QUrl(QStringLiteral("https://github.com/"))
     };
 
     auto *gaming = makeShortcutSection(
         QStringLiteral("Gaming"), gamingApps, gamingUrls, openShortcut, content);
-    auto *development = makeShortcutSection(
-        QStringLiteral("Entwicklung"), developmentApps, developmentUrls, openShortcut, content);
+    auto *platforms = makeShortcutSection(
+        QStringLiteral("Social & Plattformen"), platformApps, platformUrls, openShortcut, content);
 
     auto *footer = new QLabel(
-        QStringLiteral("GAMING  ·  CODE  ·  PERFORMANCE  ·  PRIVACY"),
+        QStringLiteral("DEIN WORKSPACE  ·  ARGON"),
         content);
     footer->setObjectName(QStringLiteral("homeFooter"));
     footer->setAlignment(Qt::AlignCenter);
@@ -359,10 +513,10 @@ HomePage::HomePage(QWidget *parent)
     contentLayout->addWidget(subheadline);
     contentLayout->addSpacing(22);
     contentLayout->addLayout(searchCenter);
-    contentLayout->addSpacing(30);
+    contentLayout->addSpacing(29);
     contentLayout->addWidget(gaming);
-    contentLayout->addSpacing(22);
-    contentLayout->addWidget(development);
+    contentLayout->addSpacing(20);
+    contentLayout->addWidget(platforms);
     contentLayout->addSpacing(22);
     contentLayout->addWidget(footer);
 
