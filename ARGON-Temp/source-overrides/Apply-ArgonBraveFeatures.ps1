@@ -177,19 +177,14 @@ if (-not $cpp.Contains('customContextMenuRequested')) {
     $cpp = $cpp.Replace($tabMenuAnchor, $tabMenuAnchor + [Environment]::NewLine + $tabMenuCode.TrimEnd())
 }
 
-$buttonAnchor = @'
-    m_menuButton = makeToolButton(QStringLiteral("⋯"), QStringLiteral("navButton"),
-                                  QStringLiteral("Browser menu"), navigation);
-'@
-$buttonReplacement = @'
-    m_menuButton = makeToolButton(QStringLiteral("⋯"), QStringLiteral("navButton"),
-                                  QStringLiteral("Browser menu"), navigation);
-    m_devToolsButton = makeToolButton(QStringLiteral("</>"), QStringLiteral("navButton"),
-                                      QStringLiteral("Developer tools (F12)"), navigation);
-'@
 if (-not $cpp.Contains('m_devToolsButton = makeToolButton')) {
-    if (-not $cpp.Contains($buttonAnchor)) { throw 'Developer tools toolbar button insertion point missing.' }
-    $cpp = $cpp.Replace($buttonAnchor, $buttonReplacement.TrimEnd())
+    $buttonPattern = '(?s)(m_menuButton\s*=\s*makeToolButton\(.*?navigation\);)'
+    if (-not [regex]::IsMatch($cpp, $buttonPattern)) {
+        throw 'Could not locate m_menuButton creation to add Developer Tools.'
+    }
+    $devToolsButton = '    m_devToolsButton = makeToolButton(QStringLiteral("</>"), QStringLiteral("navButton"),' +
+        [Environment]::NewLine + '                                      QStringLiteral("Developer tools (F12)"), navigation);'
+    $cpp = [regex]::Replace($cpp, $buttonPattern, '$1' + [Environment]::NewLine + $devToolsButton, 1)
 }
 if (-not $cpp.Contains('m_sidebarButton = makeToolButton')) {
     $sidebarButton = '    m_sidebarButton = makeToolButton(QStringLiteral("▤"), QStringLiteral("navButton"),' +
