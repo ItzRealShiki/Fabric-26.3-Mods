@@ -1,0 +1,9 @@
+{
+  "upstream_repository": "https://github.com/zen-browser/desktop",
+  "upstream_branch": "dev",
+  "upstream_commit": "137e73850fc14c6e559bf0a9cfa29a1fd3c6a763",
+  "upstream_commit_date": "2026-12-10T19:39:11Z",
+  "license": "MPL-2.0",
+  "product_name": "ARGON Browser",
+  "product_version": "0.1.0"
+}
