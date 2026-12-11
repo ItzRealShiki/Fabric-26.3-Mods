@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'ARGON-Temp/BUILD-NOTES.md'
+      - 'ARGON-Temp/source-overrides/**'
       - '.github/workflows/argon-temp-build-v2.yml'
   workflow_dispatch:
 
@@ -53,6 +54,14 @@ jobs:
           $source = Join-Path $env:RUNNER_TEMP 'argon-source'
           New-Item -ItemType Directory -Force $source | Out-Null
           tar -xzf $archive -C $source
+          $overrideRoot = Join-Path $env:GITHUB_WORKSPACE 'ARGON-Temp/source-overrides'
+          $homeOverride = Join-Path $overrideRoot 'HomePage.cpp'
+          $stylePatch = Join-Path $overrideRoot 'Apply-ArgonBraveStyle.ps1'
+          if (-not (Test-Path $homeOverride)) { throw 'ARGON HomePage.cpp override not found.' }
+          if (-not (Test-Path $stylePatch)) { throw 'ARGON browser style patch not found.' }
+          Copy-Item -LiteralPath $homeOverride -Destination (Join-Path $source 'ARGON/src/HomePage.cpp') -Force
+          & $stylePatch -SourceRoot (Join-Path $source 'ARGON')
+          Write-Host 'Applied Brave-inspired ARGON interface sources.'
           $windowSource = Join-Path $source 'ARGON/src/BrowserWindow.cpp'
           if (-not (Test-Path $windowSource)) { throw 'BrowserWindow.cpp not found in ARGON source.' }
           $windowText = [IO.File]::ReadAllText($windowSource)
