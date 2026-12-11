@@ -62,7 +62,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if ($status.Count -gt 0) {
-    $onlySurferConfig = ($status.Count -eq 1 -and $status[0].TrimEnd() -eq 'M surfer.json')
+    $onlySurferConfig = ($status.Count -eq 1 -and $status[0].Trim() -eq 'M surfer.json')
     if (-not $onlySurferConfig -or -not (Test-Path -LiteralPath $GeneratedHashFile)) {
         throw "The Zen checkout has local edits. No files were overwritten. Review: $RepoDirectory"
     }
