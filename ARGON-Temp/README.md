@@ -20,7 +20,7 @@ The downloader finds the latest published ARGON build and saves `ARGON-Setup.exe
 
 ## Build
 
-The workflow is `.github/workflows/argon-temp-build.yml` at the repository root. It builds on pushes that change this folder or the workflow and can also be started manually in GitHub Actions. Standard GitHub-hosted Windows runners are used; standard runners on public repositories are free under GitHub's published policy. The workflow publishes a single rolling prerelease and removes older `argon-temp-build-*` releases after a new successful build.
+The workflow is `.github/workflows/argon-temp-build-v2.yml` at the repository root. It builds on pushes that change this folder or the workflow and can also be started manually in GitHub Actions. Standard GitHub-hosted Windows runners are used; standard runners on public repositories are free under GitHub's published policy. The workflow publishes a single rolling prerelease and removes older `argon-temp-build-*` releases after a new successful build.
 
 ## Scope and privacy
 
