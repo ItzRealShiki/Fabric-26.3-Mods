@@ -57,11 +57,14 @@ jobs:
           $overrideRoot = Join-Path $env:GITHUB_WORKSPACE 'ARGON-Temp/source-overrides'
           $homeOverride = Join-Path $overrideRoot 'HomePage.cpp'
           $stylePatch = Join-Path $overrideRoot 'Apply-ArgonBraveStyle.ps1'
+          $updaterPatch = Join-Path $overrideRoot 'Apply-ArgonUpdater.ps1'
           if (-not (Test-Path $homeOverride)) { throw 'ARGON HomePage.cpp override not found.' }
           if (-not (Test-Path $stylePatch)) { throw 'ARGON browser style patch not found.' }
+          if (-not (Test-Path $updaterPatch)) { throw 'ARGON updater patch not found.' }
           Copy-Item -LiteralPath $homeOverride -Destination (Join-Path $source 'ARGON/src/HomePage.cpp') -Force
           & $stylePatch -SourceRoot (Join-Path $source 'ARGON')
-          Write-Host 'Applied Brave-inspired ARGON interface sources.'
+          & $updaterPatch -SourceRoot (Join-Path $source 'ARGON')
+          Write-Host 'Applied Brave-inspired ARGON interface and updater sources.'
           $windowSource = Join-Path $source 'ARGON/src/BrowserWindow.cpp'
           if (-not (Test-Path $windowSource)) { throw 'BrowserWindow.cpp not found in ARGON source.' }
           $windowText = [IO.File]::ReadAllText($windowSource)
@@ -96,7 +99,7 @@ jobs:
             'if not exist "%QT_ROOT%\bin\windeployqt.exe" goto missing_deploy'
             'if not exist "%ISCC%" goto missing_iscc'
             'set "PATH=%QT_ROOT%\bin;%PATH%"'
-            'cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="%QT_ROOT%"'
+            'cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="%QT_ROOT%" -DARGON_BUILD_NUMBER=%GITHUB_RUN_NUMBER%'
             'if errorlevel 1 exit /b 1'
             'cmake --build build --config Release'
             'if errorlevel 1 exit /b 1'
