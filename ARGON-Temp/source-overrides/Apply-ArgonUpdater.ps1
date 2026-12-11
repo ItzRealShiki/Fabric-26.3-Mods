@@ -48,7 +48,7 @@ if (-not $cpp.Contains('#include <QNetworkAccessManager>')) {
 }
 
 if (-not $cpp.Contains('checkForUpdates(true)')) {
-    $constructorPattern = '(?s)(BrowserWindow::BrowserWindow\\(QWidget \\*parent\\).*?createTab\\(\\);\\s*applyGamingMode\\(\\);\\s*)(\\})'
+    $constructorPattern = '(?s)(BrowserWindow::BrowserWindow\(QWidget \*parent\).*?createTab\(\);\s*applyGamingMode\(\);\s*)(\})'
     if (-not [regex]::IsMatch($cpp, $constructorPattern)) {
         throw 'Could not locate the end of the BrowserWindow constructor.'
     }
