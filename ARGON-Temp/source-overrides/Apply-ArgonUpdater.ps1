@@ -47,20 +47,17 @@ if (-not $cpp.Contains('#include <QNetworkAccessManager>')) {
     $cpp = $cpp.Replace($includeAnchor, $includeAnchor + [Environment]::NewLine + $extraIncludes.TrimEnd())
 }
 
-$constructorAnchor = @'
-    createTab();
-    applyGamingMode();
-}
-'@
-$constructorReplacement = @'
-    createTab();
-    applyGamingMode();
-    QTimer::singleShot(3500, this, [this]() { checkForUpdates(true); });
-}
-'@
 if (-not $cpp.Contains('checkForUpdates(true)')) {
-    if (-not $cpp.Contains($constructorAnchor)) { throw 'BrowserWindow constructor insertion point missing.' }
-    $cpp = $cpp.Replace($constructorAnchor, $constructorReplacement)
+    $constructorPattern = '(?s)(BrowserWindow::BrowserWindow\\(QWidget \\*parent\\).*?createTab\\(\\);\\s*applyGamingMode\\(\\);\\s*)(\\})'
+    if (-not [regex]::IsMatch($cpp, $constructorPattern)) {
+        throw 'Could not locate the end of the BrowserWindow constructor.'
+    }
+    $cpp = [regex]::Replace(
+        $cpp,
+        $constructorPattern,
+        '$1    QTimer::singleShot(3500, this, [this]() { checkForUpdates(true); });' + [Environment]::NewLine + '$2',
+        1
+    )
 }
 
 $menuAnchor = '    QAction *aboutAction = menu->addAction(QStringLiteral("About ARGON"));'
