@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "discordoverlay",
+  "version": "${version}",
+  "name": "Discord Overlay",
+  "description": "A modern in-game Discord voice overlay for Fabric.",
+  "authors": ["ItzRealShiki"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.leon.discordoverlay.DiscordOverlayClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-key-mapping-api-v1": "*"
+  }
+}
